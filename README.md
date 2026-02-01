@@ -3,20 +3,73 @@
 
 **SecurityWatch** is a full-stack security dashboard that monitors HTTP traffic in real-time, detects attacks using both rule-based signatures and Machine Learning, and provides a powerful forensic replay interface for analyzing threats.
 
-![Dashboard Preview](frontend/public/dashboard-preview.png)
-*(Note: Add a screenshot here)*
+> [!IMPORTANT]
+> **Disclaimer**: This tool is designed for **educational, research, and monitoring purposes**. While it detects real-world attacks, it is not a direct replacement for enterprise-grade WAFs (like Cloudflare or AWS WAF) in mission-critical production environments without further hardening.
+
+---
+
+## 📸 Dashboard Overview
+
+> **Live Traffic Monitor**  
+> Real-time visualization of incoming requests with immediate threat scoring and geolocation.
+>
+> ![SecurityWatch Dashboard Main View](docs/images/dashboard-main.png)
+
+---
+
+## 🧠 How SecurityWatch Works
+
+SecurityWatch operates as a **WAF-style monitoring and detection layer** that analyzes HTTP traffic flowing to a web application.
+
+### Request Flow
+1.  **Traffic Interception**: Incoming HTTP requests are intercepted by the backend filter layer.
+2.  **Analysis Engine**: Each request is analyzed in real-time:
+    *   **Rule-Based Engine**: Matches regex signatures for known attacks (SQLi, XSS, Path Traversal).
+    *   **ML Engine**: Asynchronously checks for statistical anomalies using an Isolation Forest model (Python).
+3.  **Scoring & Classification**: Requests are assigned a risk score and classified (Normal / Suspicious / Attack).
+4.  **Forensic Storage**: Events are stored in MongoDB for replay and deep analysis.
+5.  **Visualization**: High-confidence threats are escalated to the Live Dashboard.
+
+> ⚠️ **Operating Mode**: By default, SecurityWatch runs in **passive monitoring mode**, meaning it detects and logs threats but does not block traffic. This is ideal for active reconnaissance without risking false positives blocking legitimate users.
+
+---
 
 ## 🚀 Key Features
 
-*   **Real-Time Traffic Monitoring**: Live visualization of incoming HTTP requests with immediate threat scoring.
-*   **Hybrid Detection Engine**:
-    *   **Signature Based**: SQL Injection (SQLi), Cross-Site Scripting (XSS), Path Traversal.
-    *   **Anomaly Based (ML)**: Uses Python `scikit-learn` (Isolation Forest) to detect novel patterns and "low-and-slow" attacks.
-*   **Forensic Replay System**: "DVR-like" timeline to step through attack chains, inspect payloads, and understand attacker velocity.
-*   **Smart UX**:
-    *   Dynamic Color Coding (Purple for XSS, Pink for ML, Red for Critical).
-    *   Intelligent Payload Expansion for analyzing long attack vectors.
-    *   Rate Limiting visualization (Redis-backed).
+### 1. Hybrid Detection Engine
+Combines the speed of signature matching with the adaptability of Machine Learning.
+*   **Signature Based**: Instantly catches known vectors like `UNION SELECT` (SQLi) or `<script>` (XSS).
+*   **Anomaly Based (ML)**: Uses an **Isolation Forest** (Python/Scikit-Learn) to detect novel deviation patterns, ideal for catching zero-days or "low-and-slow" probing.
+
+> **Forensic Evidence: SQL Injection**  
+> Instant detection of `UNION`-based injection signatures.
+>
+> ![Forensic Replay UI - SQLi](docs/images/forensic-sqli.png)
+
+### 2. Smart Visualization & UX
+*   **Dynamic Color Coding**: Instant visual context (Purple=XSS, Pink=ML Anomaly, Red=Critical).
+*   **Intelligent Payload Expansion**: Truncates long vectors for readability, expanding on click for deep inspection.
+*   **Rate Limit Tracking**: Visualizes request bursts using Redis counters.
+
+> **Forensic Evidence: ML Anomaly & Deep Inspection**  
+> Detecting irregular traffic patterns using Unsupervised Learning (Isolation Forest).
+>
+> ![Forensic Replay UI - ML](docs/images/forensic-ml.png)
+>
+> *Detailed Payload Inspection (Click to Expand)*  
+> ![Payload Inspection](docs/images/forensic-payload.png)
+
+---
+
+## 🌐 Real-World Integration
+
+In a real-world deployment, SecurityWatch sits **behind** your load balancer or as a **sidecar** to your main application gateway:
+
+1.  **Gateway/Filter**: The Java component acts as a reverse proxy or filter chain.
+2.  **Analysis**: It asynchronously processes logs without adding significant latency to the main request.
+3.  **Alerting**: The dashboard serves as the Security Operations Center (SOC) view for analysts.
+
+---
 
 ## 🛠️ Technology Stack
 
@@ -24,6 +77,8 @@
 *   **Frontend**: React (Vite), TailwindCSS v4, Lucide Icons.
 *   **ML Service**: Python 3.10 (Flask, Scikit-learn, Pandas).
 *   **Infrastructure**: Docker Compose.
+
+---
 
 ## 📦 Installation & Setup
 
